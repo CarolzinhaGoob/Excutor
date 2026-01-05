@@ -1,0 +1,75 @@
+-- CONFIGURAÇÕES PRINCIPAIS
+local NICK_AUTORIZADO = "Conta_do381"
+local DECAL_ID = "rbxassetid://93788443373081"
+
+-- 1. CRIAR ORGANIZAÇÃO NO REPLICATED STORAGE (O MENSAGEIRO)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local remoteEvent = ReplicatedStorage:FindFirstChild("MostrarImagemEvent")
+
+if not remoteEvent then
+	remoteEvent = Instance.new("RemoteEvent")
+	remoteEvent.Name = "MostrarImagemEvent"
+	remoteEvent.Parent = ReplicatedStorage
+end
+
+-- 2. FUNÇÃO QUE CRIA A INTERFACE AUTOMATICAMENTE
+local function criarInterface(player)
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "SistemaAutomaticoGui"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Criar a Imagem que todos vão ver
+	local imagem = Instance.new("ImageLabel")
+	imagem.Name = "DisplayImagem"
+	imagem.Size = UDim2.new(0, 500, 0, 500)
+	imagem.Position = UDim2.new(0.5, -250, 0.5, -250)
+	imagem.BackgroundTransparency = 1
+	imagem.Image = DECAL_ID
+	imagem.Visible = false
+	imagem.Parent = screenGui
+
+	-- SÓ CRIA O BOTÃO SE FOR O JOGADOR AUTORIZADO
+	if player.Name == NICK_AUTORIZADO then
+		local botao = Instance.new("TextButton")
+		botao.Name = "BotaoAdmin"
+		botao.Size = UDim2.new(0, 250, 0, 60)
+		botao.Position = UDim2.new(0.5, -125, 0.85, 0)
+		botao.Text = "ATIVAR IMAGEM (TODOS)"
+		botao.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+		botao.TextColor3 = Color3.fromRGB(255, 255, 255)
+		botao.Font = Enum.Font.GothamBold
+		botao.TextSize = 20
+		botao.Parent = screenGui
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = botao
+
+		-- Lógica do botão enviando para o servidor
+		botao.MouseButton1Click:Connect(function()
+			remoteEvent:FireServer()
+		end)
+	end
+
+	-- Lógica para mostrar a imagem quando o evento disparar
+	remoteEvent.OnClientEvent:Connect(function()
+		imagem.Visible = true
+		task.wait(7) -- Tempo que a imagem fica na tela
+		imagem.Visible = false
+	end)
+end
+
+-- 3. LOGICA DO SERVIDOR PARA ENTREGAR A UI E REPASSAR O CLIQUE
+game.Players.PlayerAdded:Connect(function(player)
+	criarInterface(player)
+end)
+
+remoteEvent.OnServerEvent:Connect(function(player)
+	-- Verificação de segurança no servidor
+	if player.Name == NICK_AUTORIZADO then
+		remoteEvent:FireAllClients()
+	end
+end)
+
+print("✅ Sistema de Imagem Automático Carregado!")
